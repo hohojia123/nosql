@@ -1,0 +1,193 @@
+# =====================================================================
+# .gitignore —— 课程作业 2：编程访问 NoSQL 数据库
+# 原则：构建产物、IDE 配置、日志、临时文件、以及一切密钥/密码/本机配置都不入库。
+# 注意：.gitignore 只对「未跟踪」文件生效；已经提交过的文件必须先 git rm --cached。
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# Java / Maven 构建产物
+# ---------------------------------------------------------------------
+target/
+build/
+out/
+bin/
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# Maven Wrapper 的 jar 需要入库（如果以后执行 mvn wrapper:wrapper）
+!.mvn/wrapper/maven-wrapper.jar
+
+# ---------------------------------------------------------------------
+# IDE / 编辑器（可能包含本机路径、数据库连接、历史记录）
+# ---------------------------------------------------------------------
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# IntelliJ 数据源、HTTP 请求、本地历史：可能含数据库密码
+.idea/dataSources.xml
+.idea/dataSources.local.xml
+.idea/workspace.xml
+.idea/httpRequests/
+.idea/shelf/
+.idea/history/
+
+# Eclipse / Spring Tool Suite
+.settings/
+.classpath
+.project
+.factorypath
+.apt_generated/
+.springBeans
+.sts4-cache/
+
+# VS Code / Cursor / 其他编辑器
+.vscode/
+*.code-workspace
+.cursor/
+
+# NetBeans
+nbproject/private/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+# ---------------------------------------------------------------------
+# 操作系统生成的文件
+# ---------------------------------------------------------------------
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ---------------------------------------------------------------------
+# 日志 / 临时文件 / 备份
+# ---------------------------------------------------------------------
+logs/
+*.log
+*.tmp
+*.temp
+*.bak
+*.backup
+*.swp
+*.swo
+*~
+*.orig
+*.rej
+.history/
+
+# ---------------------------------------------------------------------
+# Python（tools/ 下的演示脚本）
+# ---------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+ENV/
+.coverage
+htmlcov/
+
+# ---------------------------------------------------------------------
+# 环境变量 / 密钥 / 证书（个人信息与凭据，绝不提交）
+# ---------------------------------------------------------------------
+# 通用环境变量文件
+.env
+.env.*
+!.env.example
+*.env
+*.env.*
+!*.env.example
+.env.local
+.env.*.local
+
+# 私钥、证书、密钥库
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.truststore
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+
+# 凭据目录 / 文件
+secrets/
+.secrets/
+credentials/
+credentials.*
+*.secret
+*.secrets
+*.token
+*.apikey
+
+# AI / 客户端本地配置：可能含 API Key、登录态、对话记录、个人路径
+.claude/settings.local.json
+.claude/*.local.json
+.claude/cache/
+.claude/todos/
+.claude/shell-snapshots/
+.claude/projects/
+.mcp.json
+.mcp.local.json
+.codex/
+.gemini/
+.aider*
+
+# ---------------------------------------------------------------------
+# Spring Boot 配置：真实配置含数据库密码 / Redis 密码 / 第三方 Key
+# ---------------------------------------------------------------------
+# 当前 application.yml 里有本机 MySQL 密码，故不入库；
+# 对外提交请使用 application-example.yml 模板。
+src/main/resources/application.yml
+src/main/resources/application.yaml
+src/main/resources/application.properties
+
+# 本地 / 密钥 / 环境专用 profile
+src/main/resources/application-local.*
+src/main/resources/application-*-local.*
+src/main/resources/application-secret.*
+src/main/resources/application-secrets.*
+src/main/resources/application-dev.*
+src/main/resources/application-prod.*
+src/main/resources/application-test.*
+*.local.yml
+*.local.yaml
+*.local.properties
+
+# 示例配置可以入库（里面只能放占位符，不能放真实密码）
+!src/main/resources/application-example.yml
+!src/main/resources/application-example.yaml
+!src/main/resources/application-example.properties
+
+# ---------------------------------------------------------------------
+# 运行时产生的本地文件
+# ---------------------------------------------------------------------
+*.pid
+*.dump
+*.stackdump
+*.trace.db
+*.sqlite
+*.sqlite3
+*.db

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.nosql.mapper.InventoryMapper">
+
+    <select id="selectByProductId" resultType="Inventory">
+        SELECT product_id, stock_qty
+        FROM inventory
+        WHERE product_id = #{productId}
+    </select>
+
+    <select id="selectStock" resultType="java.lang.Integer">
+        SELECT stock_qty FROM inventory WHERE product_id = #{productId}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO inventory (product_id, stock_qty)
+        VALUES (#{productId}, #{stockQty})
+    </insert>
+
+    <!-- 有锁场景：条件更新，stock_qty 足够才扣，天然防止扣成负数 -->
+    <update id="decreaseStock">
+        UPDATE inventory
+        SET stock_qty = stock_qty - #{qty}
+        WHERE product_id = #{productId}
+          AND stock_qty >= #{qty}
+    </update>
+
+    <!-- 无锁对照场景：先读后写（绝对值覆盖），用来暴露并发下的丢失更新 / 超卖 -->
+    <update id="updateStock">
+        UPDATE inventory
+        SET stock_qty = #{stockQty}
+        WHERE product_id = #{productId}
+    </update>
+
+</mapper>

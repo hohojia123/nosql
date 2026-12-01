@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.nosql.mapper.ProductMapper">
+
+    <sql id="baseCols">
+        product_id, product_name, price, status, created_at
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="productId">
+        INSERT INTO product (product_name, price, status, created_at)
+        VALUES (#{productName}, #{price}, #{status}, #{createdAt})
+    </insert>
+
+    <update id="updateById">
+        UPDATE product
+        <set>
+            <if test="productName != null">product_name = #{productName},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE product_id = #{productId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM product WHERE product_id = #{productId}
+    </delete>
+
+    <select id="selectById" resultType="Product">
+        SELECT <include refid="baseCols"/>
+        FROM product
+        WHERE product_id = #{productId}
+    </select>
+
+    <!-- 商品 + 库存联查，场景 3 的缓存对象就是这个结果 -->
+    <select id="selectDetailById" resultType="ProductDetail">
+        SELECT p.product_id,
+               p.product_name,
+               p.price,
+               p.status,
+               p.created_at,
+               i.stock_qty
+        FROM product p
+        LEFT JOIN inventory i ON i.product_id = p.product_id
+        WHERE p.product_id = #{productId}
+    </select>
+
+    <select id="selectDetailPage" resultType="ProductDetail">
+        SELECT p.product_id,
+               p.product_name,
+               p.price,
+               p.status,
+               p.created_at,
+               i.stock_qty
+        FROM product p
+        LEFT JOIN inventory i ON i.product_id = p.product_id
+        ORDER BY p.product_id
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countAll" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM product
+    </select>
+
+</mapper>
