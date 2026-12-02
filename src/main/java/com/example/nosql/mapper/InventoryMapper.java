@@ -13,9 +13,9 @@ public interface InventoryMapper {
 
     int insert(Inventory inventory);
 
-    /** 有锁场景：stock_qty >= qty 才扣，返回影响行数 */
+    /** 秒杀扣减：stock_qty >= qty 才扣，返回影响行数 */
     int decreaseStock(@Param("productId") Long productId, @Param("qty") Integer qty);
 
-    /** 无锁对照场景：按读到的旧值覆盖写，暴露并发问题 */
+    /** 后台修改库存：绝对值覆盖 */
     int updateStock(@Param("productId") Long productId, @Param("stockQty") Integer stockQty);
 }

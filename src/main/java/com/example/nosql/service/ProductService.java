@@ -19,7 +19,7 @@ import java.util.List;
  * 读走 CacheService；写先落 MySQL，成功后删缓存。
  */
 @Service
-public class ProductService {
+public class  ProductService {
 
     private final ProductMapper productMapper;
     private final InventoryMapper inventoryMapper;
@@ -47,9 +47,8 @@ public class ProductService {
             throw new BusinessException(400, "每页数量必须在 1~100 之间");
         }
         long total = productMapper.countAll();
-        List<ProductDetail> list = productMapper.selectDetailPage((currentPage - 1) * pageSize, pageSize);
         // 列表是后台分页查询，直接读库，不走热点缓存
-        list.forEach(item -> item.setSource("mysql"));
+        List<ProductDetail> list = productMapper.selectDetailPage((currentPage - 1) * pageSize, pageSize);
         return new PageResult<>(total, currentPage, pageSize, list);
     }
 

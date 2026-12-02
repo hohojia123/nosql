@@ -25,14 +25,14 @@
         DELETE FROM product WHERE product_id = #{productId}
     </delete>
 
-    <select id="selectById" resultType="Product">
+    <select id="selectById" resultType="com.example.nosql.pojo.entity.Product">
         SELECT <include refid="baseCols"/>
         FROM product
         WHERE product_id = #{productId}
     </select>
 
     <!-- 商品 + 库存联查，场景 3 的缓存对象就是这个结果 -->
-    <select id="selectDetailById" resultType="ProductDetail">
+    <select id="selectDetailById" resultType="com.example.nosql.pojo.entity.ProductDetail">
         SELECT p.product_id,
                p.product_name,
                p.price,
@@ -44,7 +44,7 @@
         WHERE p.product_id = #{productId}
     </select>
 
-    <select id="selectDetailPage" resultType="ProductDetail">
+    <select id="selectDetailPage" resultType="com.example.nosql.pojo.entity.ProductDetail">
         SELECT p.product_id,
                p.product_name,
                p.price,

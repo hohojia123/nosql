@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.nosql.mapper.UserMapper">
 
-    <select id="selectByPhone" resultType="User">
+    <select id="selectByPhone" resultType="com.example.nosql.pojo.entity.User">
         SELECT user_id, phone, password, nickname, status, created_at
         FROM `user`
         WHERE phone = #{phone}

@@ -34,7 +34,7 @@ public class AuthService {
         this.authProperties = authProperties;
     }
 
-    public LoginVO login(String phone, String rawPassword) {
+    public LoginVO  login(String phone, String rawPassword) {
         if (!hasText(phone) || !hasText(rawPassword)) {
             throw new BusinessException(400, "手机号和密码不能为空");
         }
@@ -78,12 +78,12 @@ public class AuthService {
         if (!hasText(token) || userId == null) {
             throw new BusinessException(400, "缺少登录信息");
         }
-        redis.delete(RedisKeys.token(token));
 
         String userKey = RedisKeys.userToken(userId);
         String currentToken = redis.opsForValue().get(userKey);
         if (token.equals(currentToken)) {
             redis.delete(userKey);
+            redis.delete(RedisKeys.token(token));
         }
     }
 

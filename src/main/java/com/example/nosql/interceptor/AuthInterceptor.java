@@ -45,13 +45,13 @@ public class AuthInterceptor implements HandlerInterceptor {
 
         String token = extractToken(request.getHeader(AUTHORIZATION));
         if (!StringUtils.hasText(token)) {
-            return unauthorized(response, "缺少 Authorization: Bearer token");
+            return unauthorized(request, response, "缺少 Authorization: Bearer token");
         }
 
         String tokenKey = RedisKeys.token(token);
         Map<Object, Object> tokenData = redis.opsForHash().entries(tokenKey);
         if (tokenData.isEmpty()) {
-            return unauthorized(response, "登录已过期，请重新登录");
+            return unauthorized(request, response, "登录已过期，请重新登录");
         }
 
         // 滑动续期：token 和 user->token 两个 key 一起续
@@ -59,7 +59,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         redis.expire(tokenKey, tokenTtlSeconds, TimeUnit.SECONDS);
         Object userIdValue = tokenData.get("userId");
         if (userIdValue == null) {
-            return unauthorized(response, "登录状态异常，请重新登录");
+            return unauthorized(request, response, "登录状态异常，请重新登录");
         }
         Long userId = Long.valueOf(String.valueOf(userIdValue));
         redis.expire(RedisKeys.userToken(userId), tokenTtlSeconds, TimeUnit.SECONDS);
@@ -78,14 +78,21 @@ public class AuthInterceptor implements HandlerInterceptor {
         if (header.startsWith(BEARER_PREFIX)) {
             return header.substring(BEARER_PREFIX.length()).trim();
         }
-        // 兼容直接传 token（前端调试方便），正式前端仍按 Bearer 传
         return header.trim();
     }
 
     /**
-     * 与作业 1 约定一致：HTTP 状态仍是 200，业务码 401 写在响应体里。
+     * 未登录处理：
+     * 浏览器直接访问页面级接口（Accept 含 text/html）时 302 到登录页；
+     * fetch/XHR 请求仍返回 HTTP 200 + 业务码 401 的 JSON，由前端统一跳转。
      */
-    private boolean unauthorized(HttpServletResponse response, String message) throws Exception {
+    private boolean unauthorized(HttpServletRequest request, HttpServletResponse response, String message) throws Exception {
+        String accept = request.getHeader("Accept");
+        if (accept != null && accept.contains("text/html")) {
+            response.sendRedirect("/login.html");
+            return false;
+        }
+
         response.setStatus(HttpServletResponse.SC_OK);
         response.setCharacterEncoding("UTF-8");
         response.setContentType("application/json;charset=UTF-8");

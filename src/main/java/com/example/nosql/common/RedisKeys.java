@@ -28,12 +28,6 @@ public final class RedisKeys {
         return "lock:stock:" + productId;
     }
 
-    public static final String CACHE_HIT = "cache:hit";
-    public static final String CACHE_MISS = "cache:miss";
-
-    /** 秒杀锁开关：true / false，默认 true；用于现场对比有锁 / 无锁 */
-    public static final String LOCK_SWITCH = "config:seckill:lock:enabled";
-
     /** 空值缓存哨兵，防止缓存穿透 */
     public static final String NULL_VALUE = "__NULL__";
 }

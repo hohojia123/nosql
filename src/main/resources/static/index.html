@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>商品与秒杀 · 自营电商平台</title>
+    <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar__inner">
+        <div class="brand">Shop</div>
+        <nav class="nav">
+            <a href="index.html" class="is-active">商品与秒杀</a>
+        </nav>
+        <div class="topbar__user">
+            <span id="userName">已登录</span>
+            <button class="btn btn--ghost btn--sm" id="logoutBtn">退出登录</button>
+        </div>
+    </div>
+</header>
+
+<main class="page">
+
+    <section class="card">
+        <div class="card__head">
+            <div class="card__title" id="formTitle">新增商品</div>
+            <div class="card__hint">新增商品会同时初始化库存；名称和价格为必填项</div>
+        </div>
+
+        <div class="toolbar">
+            <div class="field">
+                <label for="productName">商品名称</label>
+                <input id="productName" type="text" placeholder="例如：机械键盘" style="width:220px">
+            </div>
+            <div class="field">
+                <label for="productPrice">价格（元）</label>
+                <input id="productPrice" type="number" min="0" step="0.01" placeholder="0.00">
+            </div>
+            <div class="field">
+                <label for="productStock">库存</label>
+                <input id="productStock" type="number" min="0" step="1" placeholder="0">
+            </div>
+            <div class="field">
+                <label for="productStatus">状态</label>
+                <select id="productStatus">
+                    <option value="1" selected>上架</option>
+                    <option value="0">下架</option>
+                </select>
+            </div>
+            <button class="btn" id="saveBtn">添加商品</button>
+            <button class="btn btn--ghost hidden" id="cancelEditBtn">取消编辑</button>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card__head">
+            <div class="card__title">商品列表</div>
+            <div class="card__hint" id="listHint">共 0 条</div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th style="width:80px">商品ID</th>
+                    <th>商品名称</th>
+                    <th style="width:100px">价格</th>
+                    <th style="width:80px">状态</th>
+                    <th style="width:80px">库存</th>
+                    <th style="width:250px">操作</th>
+                </tr>
+                </thead>
+                <tbody id="productBody">
+                <tr>
+                    <td colspan="6" class="table-loading">正在加载商品…</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pager">
+            <div class="pager__info" id="pagerInfo">共 0 条</div>
+            <div class="pager__ctrl">
+                <select id="sizeSelect" aria-label="每页条数">
+                    <option value="10" selected>10 条/页</option>
+                    <option value="20">20 条/页</option>
+                    <option value="50">50 条/页</option>
+                </select>
+                <button class="btn btn--ghost btn--sm" id="prevBtn" disabled>上一页</button>
+                <input id="jumpInput" type="number" min="1" value="1" aria-label="页码">
+                <button class="btn btn--ghost btn--sm" id="jumpBtn">跳转</button>
+                <button class="btn btn--ghost btn--sm" id="nextBtn" disabled>下一页</button>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<script src="/js/common.js"></script>
+<script>
+    (function () {
+        'use strict';
+
+        if (!App.getToken()) {
+            window.location.href = '/login.html';
+            return;
+        }
+
+        var state = {
+            page: 1,
+            size: 10,
+            total: 0,
+            pages: 0,
+            editingId: null
+        };
+
+        // 当前页商品，按 productId 建立索引，供编辑 / 秒杀 / 删除使用
+        var rows = {};
+
+        var els = {
+            userName: document.getElementById('userName'),
+            logoutBtn: document.getElementById('logoutBtn'),
+            formTitle: document.getElementById('formTitle'),
+            productName: document.getElementById('productName'),
+            productPrice: document.getElementById('productPrice'),
+            productStock: document.getElementById('productStock'),
+            productStatus: document.getElementById('productStatus'),
+            saveBtn: document.getElementById('saveBtn'),
+            cancelEditBtn: document.getElementById('cancelEditBtn'),
+            productBody: document.getElementById('productBody'),
+            listHint: document.getElementById('listHint'),
+            pagerInfo: document.getElementById('pagerInfo'),
+            sizeSelect: document.getElementById('sizeSelect'),
+            prevBtn: document.getElementById('prevBtn'),
+            nextBtn: document.getElementById('nextBtn'),
+            jumpInput: document.getElementById('jumpInput')
+        };
+
+        function productStatus(status) {
+            if (status === 1 || status === '1') {
+                return '<span class="status status--done">上架</span>';
+            }
+            return '<span class="status status--cancelled">下架</span>';
+        }
+
+        function stockCell(qty) {
+            var n = Number(qty);
+            if (!Number.isFinite(n)) {
+                return '<span class="empty-cell">空</span>';
+            }
+            return n <= 0 ? '<span class="stock-zero">' + n + '</span>' : String(n);
+        }
+
+        function renderRows(list) {
+            rows = {};
+            if (!list.length) {
+                els.productBody.innerHTML =
+                    '<tr><td colspan="6" class="table-empty">暂无商品，先在上方添加一条</td></tr>';
+                return;
+            }
+
+            els.productBody.innerHTML = list.map(function (item) {
+                rows[String(item.productId)] = item;
+                var id = App.esc(item.productId);
+                return '<tr>'
+                    + '<td>' + App.cell(item.productId) + '</td>'
+                    + '<td>' + App.cell(item.productName) + '</td>'
+                    + '<td class="num">' + App.money(item.price) + '</td>'
+                    + '<td>' + productStatus(item.status) + '</td>'
+                    + '<td class="num">' + stockCell(item.stockQty) + '</td>'
+                    + '<td>'
+                    + '<div class="table-actions">'
+                    + '<input class="qty-input" type="number" min="1" value="1" data-qty="' + id + '" aria-label="购买数量">'
+                    + '<button class="btn btn--sm" data-action="seckill" data-id="' + id + '">秒杀</button>'
+                    + '<button class="btn btn--ghost btn--sm" data-action="edit" data-id="' + id + '">编辑</button>'
+                    + '<button class="btn btn--danger btn--sm" data-action="delete" data-id="' + id + '">删除</button>'
+                    + '</div>'
+                    + '</td>'
+                    + '</tr>';
+            }).join('');
+        }
+
+        function renderPager() {
+            els.listHint.textContent = '共 ' + state.total + ' 条';
+            els.pagerInfo.textContent = '共 ' + state.total + ' 条，第 '
+                + (state.pages ? state.page : 0) + ' / ' + state.pages + ' 页';
+            els.jumpInput.value = state.page;
+            els.prevBtn.disabled = state.page <= 1;
+            els.nextBtn.disabled = state.pages === 0 || state.page >= state.pages;
+        }
+
+        async function loadProducts() {
+            els.productBody.innerHTML = '<tr><td colspan="6" class="table-loading">正在加载商品…</td></tr>';
+            try {
+                var data = await App.api.get('/products?page=' + state.page + '&size=' + state.size);
+                state.total = data.total || 0;
+                state.page = data.page || state.page;
+                state.size = data.size || state.size;
+                state.pages = state.total === 0 ? 0 : Math.ceil(state.total / state.size);
+                renderRows(data.list || []);
+                renderPager();
+            } catch (e) {
+                els.productBody.innerHTML =
+                    '<tr><td colspan="6" class="table-empty">商品列表加载失败</td></tr>';
+                App.toast(e.message, 'error');
+            }
+        }
+
+        function readForm() {
+            var name = els.productName.value.trim();
+            var price = Number(els.productPrice.value);
+            var stock = Number(els.productStock.value);
+
+            if (!name) {
+                App.toast('请输入商品名称', 'error');
+                return null;
+            }
+            if (els.productPrice.value === '' || !Number.isFinite(price) || price < 0) {
+                App.toast('请输入正确的价格', 'error');
+                return null;
+            }
+            if (els.productStock.value === '' || !Number.isFinite(stock) || stock < 0) {
+                App.toast('请输入正确的库存', 'error');
+                return null;
+            }
+
+            return {
+                productName: name,
+                price: price,
+                stockQty: stock,
+                status: Number(els.productStatus.value)
+            };
+        }
+
+        function resetForm() {
+            state.editingId = null;
+            els.formTitle.textContent = '新增商品';
+            els.productName.value = '';
+            els.productPrice.value = '';
+            els.productStock.value = '';
+            els.productStatus.value = '1';
+            els.saveBtn.textContent = '添加商品';
+            els.cancelEditBtn.classList.add('hidden');
+        }
+
+        function startEdit(item) {
+            state.editingId = item.productId;
+            els.formTitle.textContent = '编辑商品 #' + item.productId;
+            els.productName.value = item.productName || '';
+            els.productPrice.value = item.price === null || item.price === undefined ? '' : item.price;
+            els.productStock.value = item.stockQty === null || item.stockQty === undefined ? '' : item.stockQty;
+            els.productStatus.value = String(item.status === null || item.status === undefined ? 1 : item.status);
+            els.saveBtn.textContent = '保存修改';
+            els.cancelEditBtn.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function saveProduct() {
+            var payload = readForm();
+            if (!payload) {
+                return;
+            }
+
+            var editingId = state.editingId;
+            try {
+                await App.withBusy(els.saveBtn, function () {
+                    if (editingId) {
+                        return App.api.put('/products/' + editingId, payload);
+                    }
+                    return App.api.post('/products', payload);
+                });
+                App.toast(editingId ? '商品已更新' : '商品已添加', 'success');
+                resetForm();
+                loadProducts();
+            } catch (e) {
+                App.toast(e.message, 'error');
+            }
+        }
+
+        async function removeProduct(item, button) {
+            if (!window.confirm('确定删除商品「' + (item.productName || item.productId) + '」吗？库存会一并删除。')) {
+                return;
+            }
+            try {
+                await App.withBusy(button, function () {
+                    return App.api.del('/products/' + item.productId);
+                });
+                App.toast('商品已删除', 'success');
+                if (state.editingId === item.productId) {
+                    resetForm();
+                }
+                loadProducts();
+            } catch (e) {
+                App.toast(e.message, 'error');
+            }
+        }
+
+        async function seckill(item, button) {
+            var qtyInput = els.productBody.querySelector('input[data-qty="' + item.productId + '"]');
+            var qty = qtyInput ? Number(qtyInput.value) : 1;
+            if (!Number.isFinite(qty) || qty < 1) {
+                App.toast('购买数量至少为 1', 'error');
+                return;
+            }
+
+            try {
+                var result = await App.withBusy(button, function () {
+                    return App.api.post('/seckill/' + item.productId + '?qty=' + encodeURIComponent(qty));
+                });
+                App.toast('秒杀成功，剩余 ' + result.remaining + ' 件', 'success');
+                loadProducts();
+            } catch (e) {
+                App.toast(e.message, 'error');
+            }
+        }
+
+        els.userName.textContent = App.getNickname() || '已登录';
+
+        els.saveBtn.addEventListener('click', saveProduct);
+
+        els.cancelEditBtn.addEventListener('click', resetForm);
+
+        els.logoutBtn.addEventListener('click', async function () {
+            try {
+                await App.api.post('/auth/logout');
+            } catch (e) {
+                // token 可能已经失效，忽略即可
+            }
+            App.clearToken();
+            window.location.href = '/login.html';
+        });
+
+        els.productBody.addEventListener('click', function (event) {
+            var button = event.target.closest('button[data-action]');
+            if (!button) {
+                return;
+            }
+            var item = rows[button.getAttribute('data-id')];
+            if (!item) {
+                return;
+            }
+            var action = button.getAttribute('data-action');
+            if (action === 'seckill') {
+                seckill(item, button);
+            } else if (action === 'edit') {
+                startEdit(item);
+            } else if (action === 'delete') {
+                removeProduct(item, button);
+            }
+        });
+
+        els.sizeSelect.addEventListener('change', function () {
+            state.size = Number(els.sizeSelect.value) || 10;
+            state.page = 1;
+            loadProducts();
+        });
+
+        els.prevBtn.addEventListener('click', function () {
+            if (state.page > 1) {
+                state.page -= 1;
+                loadProducts();
+            }
+        });
+
+        els.nextBtn.addEventListener('click', function () {
+            if (state.page < state.pages) {
+                state.page += 1;
+                loadProducts();
+            }
+        });
+
+        document.getElementById('jumpBtn').addEventListener('click', function () {
+            var target = parseInt(els.jumpInput.value, 10);
+            if (!target || target < 1 || target > state.pages) {
+                App.toast('请输入 1 到 ' + (state.pages || 1) + ' 之间的页码', 'error');
+                return;
+            }
+            state.page = target;
+            loadProducts();
+        });
+
+        loadProducts();
+    })();
+</script>
+</body>
+</html>

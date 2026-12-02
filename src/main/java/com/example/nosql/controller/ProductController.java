@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 场景 3：商品 CRUD。
- * GET /products/{id} 是缓存演示入口（响应里的 source 字段会标 mysql / redis）。
  */
 @RestController
 @RequestMapping("/products")

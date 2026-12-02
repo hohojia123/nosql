@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.nosql.mapper.InventoryMapper">
 
-    <select id="selectByProductId" resultType="Inventory">
+    <select id="selectByProductId" resultType="com.example.nosql.pojo.entity.Inventory">
         SELECT product_id, stock_qty
         FROM inventory
         WHERE product_id = #{productId}
@@ -17,7 +17,7 @@
         VALUES (#{productId}, #{stockQty})
     </insert>
 
-    <!-- 有锁场景：条件更新，stock_qty 足够才扣，天然防止扣成负数 -->
+    <!-- 秒杀扣减：条件更新，stock_qty 足够才扣，天然防止扣成负数 -->
     <update id="decreaseStock">
         UPDATE inventory
         SET stock_qty = stock_qty - #{qty}
@@ -25,7 +25,7 @@
           AND stock_qty >= #{qty}
     </update>
 
-    <!-- 无锁对照场景：先读后写（绝对值覆盖），用来暴露并发下的丢失更新 / 超卖 -->
+    <!-- 后台修改库存：绝对值覆盖 -->
     <update id="updateStock">
         UPDATE inventory
         SET stock_qty = #{stockQty}
